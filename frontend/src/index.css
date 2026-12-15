@@ -1,0 +1,226 @@
+:root {
+  --sans:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Reset Global para evitar desbordamientos y asegurar box-sizing */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #f4f5f7;
+  color: #1f2937;
+  overflow-x: hidden;
+}
+
+/* Liberamos #root para ocupar el 100% del ancho de cualquier pantalla */
+#root {
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+/* Reglas básicas para tipografía e imágenes */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+/* ==========================================================================
+   ESTILOS ESPECÍFICOS DEL DASHBOARD (OMNISTOCK)
+   ========================================================================== */
+
+.dashboard-container {
+  padding: 20px 30px;
+  background-color: #f4f5f7;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
+}
+
+/* Header & Filtros */
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  background-color: #ffffff;
+  padding: 16px 24px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+  width: 100%;
+  gap: 20px;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.header-logo {
+  height: 36px;
+  object-fit: contain;
+}
+
+.header-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.header-filters {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin-left: auto; /* Empuja los filtros a la extrema derecha */
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-label {
+  font-size: 11px;
+  color: #6b7280;
+  font-weight: 700;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.filter-select {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 13px;
+  background-color: #ffffff;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.filter-select:focus {
+  border-color: #cc0000;
+}
+
+.filter-select.anio {
+  min-width: 130px;
+}
+
+.filter-select.mes {
+  min-width: 140px;
+}
+
+.filter-select.distribuidor {
+  min-width: 180px;
+  font-weight: 500;
+}
+
+/* Grids de Contenido */
+.grid-top-row {
+  display: grid;
+  grid-template-columns: 3fr 1fr; /* Tendencia ancha (75%) vs Tabla (25%) */
+  gap: 20px;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.grid-bottom-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+/* Wrappers para mantener la respuesta fluida de los gráficos */
+.chart-wrapper-lg {
+  height: 360px;
+  width: 100%;
+}
+
+.chart-wrapper-sm {
+  height: 280px;
+  width: 100%;
+}
+
+.table-wrapper {
+  height: 360px;
+  overflow-y: auto;
+  width: 100%;
+}
+
+/* ==========================================================================
+   AJUSTES PARA LA FILA INFERIOR (DONAS Y BARRAS)
+   ========================================================================== */
+
+.bottom-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  width: 100%;
+}
+
+@media (max-width: 1200px) {
+  .bottom-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bottom-card {
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  height: 320px; /* Alto amplio y garantizado */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.bottom-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.bottom-card-content {
+  flex: 1;
+  min-height: 0; /* Permite que el contenido interno maneje su propio scroll */
+  width: 100%;
+}
