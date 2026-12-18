@@ -7,6 +7,34 @@ from app.db.query_builder import SQLFilterBuilder
 from app.services.export_service import dataframe_to_stream
 
 
+def _apply_distributor_permission(
+    requested: Optional[List[str]],
+    allowed_distributors: Optional[List[str]],
+) -> Tuple[Optional[List[str]], bool]:
+    """
+    Combina los distribuidores solicitados por el usuario con los permitidos por su rol.
+    Retorna: (lista_final_para_SQL, debe_retornar_vacio)
+    """
+    if not allowed_distributors or "*" in allowed_distributors:
+        return requested, False
+
+    allowed_clean = [str(d).strip().upper() for d in allowed_distributors if str(d).strip()]
+    if not allowed_clean:
+        return [], True
+
+    allowed_set = set(allowed_clean)
+
+    if requested:
+        intersection = [
+            d for d in requested if str(d).strip().upper() in allowed_set
+        ]
+        if not intersection:
+            return [], True
+        return intersection, False
+
+    return allowed_distributors, False
+
+
 def generate_sellout_flexible_export(
     file_format: str,
     anios: Optional[List[int]],
@@ -17,12 +45,19 @@ def generate_sellout_flexible_export(
     cdcs: Optional[List[str]],
     categorias_generales: Optional[List[str]],
     categorias: Optional[List[str]],
+    allowed_distributors: Optional[List[str]] = None,
 ) -> Optional[Tuple[io.BytesIO, str, str]]:
+    effective_dists, is_empty = _apply_distributor_permission(
+        distribuidores, allowed_distributors
+    )
+    if is_empty:
+        return None
+
     fb = SQLFilterBuilder()
     fb.add_in("Anio", "anio", anios)
     fb.add_in("Mes", "mes", meses)
     fb.add_in("Trimestre", "trimestre", trimestres)
-    fb.add_in("Short_Name", "dist", distribuidores)
+    fb.add_in("Short_Name", "dist", effective_dists)
     fb.add_in("Mercury", "merc", mercuries)
     fb.add_in("CDC", "cdc", cdcs)
     fb.add_in("Categoria_General", "cat_gen", categorias_generales)
@@ -75,12 +110,19 @@ def generate_weekly_store_sellout_export(
     categorias: Optional[List[str]],
     fecha_inicio: Optional[str],
     fecha_fin: Optional[str],
+    allowed_distributors: Optional[List[str]] = None,
 ) -> Optional[Tuple[io.BytesIO, str, str]]:
+    effective_dists, is_empty = _apply_distributor_permission(
+        distribuidores, allowed_distributors
+    )
+    if is_empty:
+        return None
+
     fb = SQLFilterBuilder()
     fb.add_in("[Year]", "yr", anios)
     fb.add_in("Mes_Num", "m_num", meses)
     fb.add_in("[Week]", "wk", semanas)
-    fb.add_in("Short_Name", "dist", distribuidores, normalize_str=True)
+    fb.add_in("Short_Name", "dist", effective_dists, normalize_str=True)
     fb.add_in("CAST(Store_ID AS VARCHAR(50))", "st_id", stores, normalize_str=True)
     fb.add_in("Mercury", "merc", mercuries, normalize_str=True)
     fb.add_in("CDC", "cdc", cdcs, normalize_str=True)
@@ -136,14 +178,21 @@ def fetch_weekly_store_preview(
     categorias: Optional[List[str]],
     page: int,
     limit: int,
+    allowed_distributors: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
+    effective_dists, is_empty = _apply_distributor_permission(
+        distribuidores, allowed_distributors
+    )
+    if is_empty:
+        return []
+
     offset = (page - 1) * limit
     fb = SQLFilterBuilder()
     fb.params.update({"offset": offset, "limit": limit})
     fb.add_in("[Year]", "yr", anios)
     fb.add_in("Mes_Num", "m_num", meses)
     fb.add_in("[Week]", "wk", semanas)
-    fb.add_in("Short_Name", "dist", distribuidores, normalize_str=True)
+    fb.add_in("Short_Name", "dist", effective_dists, normalize_str=True)
     fb.add_in("Category", "cat", categorias, normalize_str=True)
 
     query = f"""
@@ -180,13 +229,20 @@ def fetch_sellout_preview(
     categorias: Optional[List[str]],
     page: int,
     limit: int,
+    allowed_distributors: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
+    effective_dists, is_empty = _apply_distributor_permission(
+        distribuidores, allowed_distributors
+    )
+    if is_empty:
+        return []
+
     offset = (page - 1) * limit
     fb = SQLFilterBuilder()
     fb.params.update({"offset": offset, "limit": limit})
     fb.add_in("[Year]", "yr", anios)
     fb.add_in("[Month]", "mth", meses)
-    fb.add_in("Customer", "cust", distribuidores, normalize_str=True)
+    fb.add_in("Customer", "cust", effective_dists, normalize_str=True)
     fb.add_in("Category", "cat", categorias, normalize_str=True)
 
     query = f"""
@@ -214,14 +270,21 @@ def fetch_inventory_weekly_preview(
     categorias: Optional[List[str]],
     page: int,
     limit: int,
+    allowed_distributors: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
+    effective_dists, is_empty = _apply_distributor_permission(
+        distribuidores, allowed_distributors
+    )
+    if is_empty:
+        return []
+
     offset = (page - 1) * limit
     fb = SQLFilterBuilder()
     fb.params.update({"offset": offset, "limit": limit})
     fb.add_in("Anio", "yr", anios)
     fb.add_in("Mes", "mth", meses)
     fb.add_in("Semana", "wk", semanas)
-    fb.add_in("Short_Name", "cust", distribuidores)
+    fb.add_in("Short_Name", "cust", effective_dists)
     fb.add_in("Category", "cat", categorias)
 
     query = f"""
@@ -255,7 +318,9 @@ def fetch_inventory_weekly_preview(
         return records
 
 
-def fetch_filter_options() -> Dict[str, Any]:
+def fetch_filter_options(
+    allowed_distributors: Optional[List[str]] = None,
+) -> Dict[str, Any]:
     with engine.connect() as conn:
         years = [int(r[0]) for r in conn.execute(text("SELECT DISTINCT Anio FROM V_Retail_Dashboard_SellOut WITH (NOLOCK) WHERE Anio IS NOT NULL ORDER BY Anio DESC")).fetchall()]
         dists = [str(r[0]).strip() for r in conn.execute(text("SELECT DISTINCT Short_Name FROM V_Retail_Dashboard_SellOut WITH (NOLOCK) WHERE Short_Name IS NOT NULL AND Short_Name <> '' ORDER BY Short_Name")).fetchall()]
@@ -263,6 +328,11 @@ def fetch_filter_options() -> Dict[str, Any]:
         gen_categories = [str(r[0]).strip() for r in conn.execute(text("SELECT DISTINCT Categoria_General FROM V_Retail_Dashboard_SellOut WITH (NOLOCK) WHERE Categoria_General IS NOT NULL AND Categoria_General <> '' ORDER BY Categoria_General")).fetchall()]
         cdcs = [str(r[0]).strip() for r in conn.execute(text("SELECT DISTINCT CDC FROM V_Retail_Dashboard_SellOut WITH (NOLOCK) WHERE CDC IS NOT NULL AND CDC <> '' ORDER BY CDC")).fetchall()]
         weeks = [int(r[0]) for r in conn.execute(text("SELECT DISTINCT Week FROM vw_SellOut_Por_Tienda WITH (NOLOCK) WHERE Week IS NOT NULL ORDER BY Week DESC")).fetchall()]
+
+    # Recorta el dropdown de distribuidores según los permisos del usuario
+    if allowed_distributors and "*" not in allowed_distributors:
+        allowed_set = {str(d).strip().upper() for d in allowed_distributors}
+        dists = [d for d in dists if d.upper() in allowed_set]
 
     return {
         "years": years,

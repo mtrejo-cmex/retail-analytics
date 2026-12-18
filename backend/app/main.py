@@ -6,8 +6,9 @@ from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.backends.redis import RedisBackend
 from redis import asyncio as aioredis
 
-from app.api.routes import api_router
+from app.api.routers import api_router
 from app.core.config import settings
+from app.api.routers import auth
 
 
 @asynccontextmanager
@@ -57,3 +58,4 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+app.include_router(auth.router, prefix="/api")

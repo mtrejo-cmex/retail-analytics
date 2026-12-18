@@ -60,7 +60,38 @@ class SellInItem(SQLBaseSchema):
     sell_in_units: Decimal = Field(default=Decimal("0"), alias="Sell_In_Units")
     sell_in_amount: Decimal = Field(default=Decimal("0.00"), alias="Sell_In_Amount")
 
+class PhotoshopTendenciaItem(SQLBaseSchema):
+    anio: int = Field(alias="Anio")
+    mes: int = Field(alias="Mes")
+    mes_nombre: Optional[str] = Field(default="", alias="Mes_Nombre")
+    short_name: Optional[str] = Field(default="Otros", alias="Short_Name")
+    total_ventas: Decimal = Field(default=Decimal("0"), alias="Total_Ventas")
+    total_inventario: Decimal = Field(default=Decimal("0"), alias="Total_Inventario")
+
+
+class PhotoshopTopProductoItem(SQLBaseSchema):
+    anio: int = Field(alias="Anio")
+    short_name: Optional[str] = Field(default="Otros", alias="Short_Name")
+    sku: Optional[str] = Field(default="Sin Código", alias="SKU")
+    nom_mercancia: Optional[str] = Field(default="Sin Nombre", alias="Nom_Mercancia")
+    category: Optional[str] = Field(default="Sin Categoría", alias="Category")
+    unidades: Decimal = Field(default=Decimal("0"), alias="Unidades")
+
+
+class PhotoshopSellOutSummaryItem(SQLBaseSchema):
+    customer: str = Field(alias="Customer")
+    year: int = Field(alias="Year")
+    month: int = Field(alias="Month")
+    week: int = Field(alias="Week")
+    category: str = Field(alias="Category")
+    total_units: Decimal = Field(default=Decimal("0"), alias="Total_Units")
+    total_amount: Decimal = Field(default=Decimal("0.00"), alias="Total_Amount")
+
+
 
 # Alias tipados para mantener compatibilidad con los endpoints
 SellInResponse = PaginatedResponse[SellInItem]
 SellOutPorTiendaResponse = PaginatedResponse[SellOutPorTiendaBase]
+PhotoshopTendenciaResponse = PaginatedResponse[PhotoshopTendenciaItem]
+PhotoshopTopProductoResponse = PaginatedResponse[PhotoshopTopProductoItem]
+PhotoshopSellOutSummaryResponse = PaginatedResponse[PhotoshopSellOutSummaryItem]

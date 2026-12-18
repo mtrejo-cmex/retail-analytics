@@ -2,11 +2,12 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import text
 from database import engine
 from app.db.query_builder import SQLFilterBuilder, fetch_paginated_or_all
-from app.schemas import SellOutItem
+from app.schemas import SellOutItem, DashboardInventario
 
 STORE_DISTRIBUTORS_FILTER = (
     "(Short_Name LIKE '%AURRERA%' OR Short_Name LIKE '%WM%' OR Short_Name LIKE '%WALMART%' "
-    "OR Short_Name LIKE '%DEPOT%' OR Short_Name LIKE '%LUMEN%' OR Short_Name LIKE '%COPPEL%')"
+    "OR Short_Name LIKE '%DEPOT%' OR Short_Name LIKE '%LUMEN%' OR Short_Name LIKE '%COPPEL%' "
+    "OR Short_Name LIKE '%LIVERPOOL%' OR Short_Name LIKE '%PALACIO%')"
 )
 
 HW_CATEGORIES = {"INKJET HW", "PHOTO/VIDEO HW", "SCANNER HW", "LFP HW", "LASER HW"}
@@ -563,6 +564,7 @@ def fetch_dashboard_inventario_semanal(
         "productsTable": products_table,
     }
 
+
 def fetch_photoshop_dashboard_base(page: Optional[int], page_size: Optional[int]) -> Dict[str, Any]:
     select_sql = """
         SELECT 
@@ -586,4 +588,124 @@ def fetch_photoshop_dashboard_base(page: Optional[int], page_size: Optional[int]
             order_by="Anio DESC, Mes DESC",
             page=page,
             page_size=page_size,
+        )
+
+
+def fetch_photoshop_dashboard_sellout(page: Optional[int], page_size: Optional[int]) -> Dict[str, Any]:
+    select_sql = """
+        SELECT 
+            Anio, Mes,
+            ISNULL(Mes_Nombre, '') AS Mes_Nombre,
+            ISNULL(Trimestre, 'Q1') AS Trimestre,
+            ISNULL(Short_Name, 'Otros') AS Short_Name,
+            ISNULL(Mercury, 'Sin Código') AS Mercury,
+            ISNULL(Product, 'Sin Nombre') AS Product,
+            ISNULL(CDC, 'Sin CDC') AS CDC,
+            ISNULL(Categoria_General, 'Sin Categoría') AS Categoria_General,
+            ISNULL(Category, 'Sin Categoría') AS Category,
+            ISNULL(Total_Ventas, 0) AS Total_Ventas,
+            ISNULL(Total_Monto, 0.0) AS Total_Monto,
+            ISNULL(Total_Stock, 0) AS Total_Stock
+    """
+    with engine.connect() as conn:
+        return fetch_paginated_or_all(
+            conn=conn,
+            base_select=select_sql,
+            from_clause="FROM dbo.V_Photoshop_Dashboard_SellOut WITH (NOLOCK)",
+            order_by="Anio DESC, Mes DESC",
+            page=page,
+            page_size=page_size,
+            row_mapper=lambda row: SellOutItem.model_validate(row).model_dump(by_alias=True),
+        )
+
+
+def fetch_photoshop_tendencia_mensual(page: Optional[int], page_size: Optional[int]) -> Dict[str, Any]:
+    select_sql = """
+        SELECT 
+            Anio, Mes,
+            ISNULL(Mes_Nombre, '') AS Mes_Nombre,
+            ISNULL(Short_Name, 'Otros') AS Short_Name,
+            ISNULL(Total_Ventas, 0) AS Total_Ventas,
+            ISNULL(Total_Inventario, 0) AS Total_Inventario
+    """
+    with engine.connect() as conn:
+        return fetch_paginated_or_all(
+            conn=conn,
+            base_select=select_sql,
+            from_clause="FROM dbo.V_Photoshop_Tendencia_Mensual WITH (NOLOCK)",
+            order_by="Anio DESC, Mes DESC",
+            page=page,
+            page_size=page_size,
+        )
+
+
+def fetch_photoshop_top_productos(page: Optional[int], page_size: Optional[int]) -> Dict[str, Any]:
+    select_sql = """
+        SELECT 
+            Anio,
+            ISNULL(Short_Name, 'Otros') AS Short_Name,
+            ISNULL(SKU, 'Sin Código') AS SKU,
+            ISNULL(Nom_Mercancia, 'Sin Nombre') AS Nom_Mercancia,
+            ISNULL(Category, 'Sin Categoría') AS Category,
+            ISNULL(Unidades, 0) AS Unidades
+    """
+    with engine.connect() as conn:
+        return fetch_paginated_or_all(
+            conn=conn,
+            base_select=select_sql,
+            from_clause="FROM dbo.V_Photoshop_Top_Productos WITH (NOLOCK)",
+            order_by="Anio DESC, Unidades DESC",
+            page=page,
+            page_size=page_size,
+        )
+
+
+def fetch_photoshop_sellout_summary(page: Optional[int], page_size: Optional[int]) -> Dict[str, Any]:
+    select_sql = """
+        SELECT 
+            Customer,
+            [Year],
+            [Month],
+            [Week],
+            Category,
+            ISNULL(Total_Units, 0) AS Total_Units,
+            ISNULL(Total_Amount, 0.0) AS Total_Amount
+    """
+    with engine.connect() as conn:
+        return fetch_paginated_or_all(
+            conn=conn,
+            base_select=select_sql,
+            from_clause="FROM dbo.vw_Photoshop_SellOut_Summary_Base WITH (NOLOCK)",
+            order_by="[Year] DESC, [Month] DESC, [Week] DESC",
+            page=page,
+            page_size=page_size,
+        )
+
+def fetch_photoshop_dashboard_inventario(page: Optional[int], page_size: Optional[int]) -> Dict[str, Any]:
+    select_sql = """
+        SELECT 
+            Anio, Mes,
+            ISNULL(Mes_Nombre, '') AS Mes_Nombre,
+            Trimestre,
+            ISNULL(Short_Name, 'Otros') AS Short_Name,
+            MDSE_Code,
+            ISNULL(Nom_Mercancia, 'Sin Nombre') AS Nom_Mercancia,
+            ISNULL(CDC, 'Sin CDC') AS CDC,
+            ISNULL(Category, 'Sin Categoría') AS Category,
+            ISNULL(Division, 'Sin División') AS Division,
+            ISNULL(Categoria_General, 'Sin Categoría') AS Categoria_General,
+            ISNULL(Status, 'ACTIVO') AS Status,
+            ISNULL(Stock_Actual, 0) AS Stock_Actual,
+            ISNULL(Stock_Mes_Anterior, 0) AS Stock_Mes_Anterior,
+            ISNULL(Variacion_Stock, 0) AS Variacion_Stock
+    """
+    with engine.connect() as conn:
+        return fetch_paginated_or_all(
+            conn=conn,
+            base_select=select_sql,
+            from_clause="FROM dbo.V_Photoshop_Dashboard_Inventario WITH (NOLOCK)",
+            order_by="Anio DESC, Mes DESC, Stock_Actual DESC",
+            page=page,
+            page_size=page_size,
+            row_mapper=lambda row: DashboardInventario.model_validate(row).model_dump(by_alias=True),
         )

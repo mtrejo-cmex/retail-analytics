@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.routes import dashboards, health, reports
+from app.api.routers import dashboards, health, reports
 
 api_router = APIRouter()
 api_router.include_router(health.router)

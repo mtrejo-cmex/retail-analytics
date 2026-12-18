@@ -221,13 +221,83 @@ export const dashboardService = {
     }
   },
 
-  getPhotoshopBase(signal) {
-    return apiClient
-      .get('/dashboard-photoshop-base', { signal })
-      .then((res) => {
-        const payload = res.data;
-        if (Array.isArray(payload)) return payload;
-        return payload?.data ?? [];
+  getPhotoshopBase: async (signal) => {
+    try {
+      const { data } = await apiClient.get('/dashboard-photoshop-base', {
+        signal,
       });
+      return extractList(data);
+    } catch (error) {
+      const msg = extractErrorMessage(error);
+      if (msg) throw new Error(msg);
+      return null;
+    }
+  },
+
+  getPhotoshopSellOut: async (signal) => {
+    try {
+      const { data } = await apiClient.get('/dashboard-photoshop-sellout', {
+        signal,
+      });
+      return extractList(data);
+    } catch (error) {
+      const msg = extractErrorMessage(error);
+      if (msg) throw new Error(msg);
+      return null;
+    }
+  },
+
+  getPhotoshopTendencia: async (signal) => {
+    try {
+      const { data } = await apiClient.get('/dashboard-photoshop-tendencia', {
+        signal,
+      });
+      return extractList(data);
+    } catch (error) {
+      const msg = extractErrorMessage(error);
+      if (msg) throw new Error(msg);
+      return null;
+    }
+  },
+
+  getPhotoshopTopProductos: async (signal) => {
+    try {
+      const { data } = await apiClient.get(
+        '/dashboard-photoshop-top-productos',
+        { signal }
+      );
+      return extractList(data);
+    } catch (error) {
+      const msg = extractErrorMessage(error);
+      if (msg) throw new Error(msg);
+      return null;
+    }
+  },
+
+  getPhotoshopSellOutSummary: async (signal) => {
+    try {
+      const { data } = await apiClient.get(
+        '/dashboard-photoshop-sellout-summary',
+        { signal }
+      );
+      return extractList(data);
+    } catch (error) {
+      const msg = extractErrorMessage(error);
+      if (msg) throw new Error(msg);
+      return null;
+    }
+  },
+
+  getPhotoshopInventory: async (signal) => {
+    try {
+      const { data } = await apiClient.get('/dashboard-photoshop-inventario', {
+        signal,
+      });
+      return extractList(data);
+    } catch (error) {
+      const msg = extractErrorMessage(error);
+      if (msg) throw new Error(msg);
+      return null;
+    }
   },
 };
